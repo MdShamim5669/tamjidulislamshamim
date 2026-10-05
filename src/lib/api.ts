@@ -98,12 +98,12 @@ export const warmUpBackend = () => {
 export default api;
 
 export const KNOWN_PROJECT_COVERS: Array<{ pattern: RegExp; path: string }> = [
-  { pattern: /meal[-_ ]?manager|download_1787855/i, path: '/projects/meal-manager.jpg' },
-  { pattern: /school[-_ ]?sphere|front_1788450/i, path: '/projects/school-sphere.jpg' },
-  { pattern: /invoice[-_ ]?flow|dashboard_one_1789015/i, path: '/projects/invoiceflow.jpg' },
-  { pattern: /ecospark|screenshot_2026-10-04/i, path: '/projects/ecospark.jpg' },
-  { pattern: /dhaka[-_ ]?tesla|tesla_hero_1791057/i, path: '/projects/dhaka-tesla-pool.jpg' },
-  { pattern: /planora|hero-event_1791147/i, path: '/projects/planora.jpg' },
+  { pattern: /meal[-_ ]?manager|download_1787855/i, path: 'https://res.cloudinary.com/shamcloud/image/upload/v1791194969/samim_portfolio/projects/nabdyl54rqb0rbsprtkn.jpg' },
+  { pattern: /school[-_ ]?sphere|front_1788450/i, path: 'https://res.cloudinary.com/shamcloud/image/upload/v1791194971/samim_portfolio/projects/bjn0dtcamlllbzh147pl.jpg' },
+  { pattern: /invoice[-_ ]?flow|dashboard_one_1789015/i, path: 'https://res.cloudinary.com/shamcloud/image/upload/v1791194972/samim_portfolio/projects/klxlgfuthqby4thqpun8.jpg' },
+  { pattern: /ecospark|screenshot_2026-10-04/i, path: 'https://res.cloudinary.com/shamcloud/image/upload/v1791194973/samim_portfolio/projects/bmtmpesodqs4uojo1wf7.jpg' },
+  { pattern: /dhaka[-_ ]?tesla|tesla_hero_1791057/i, path: 'https://res.cloudinary.com/shamcloud/image/upload/v1791194974/samim_portfolio/projects/zgznfthdbguyxnnza0ns.jpg' },
+  { pattern: /planora|hero-event_1791147/i, path: 'https://res.cloudinary.com/shamcloud/image/upload/v1791194975/samim_portfolio/projects/fqh2zq9b7qfygb6mdby1.jpg' },
   { pattern: /safus/i, path: 'https://res.cloudinary.com/shamcloud/image/upload/v1786216598/samim_portfolio/jrlulyegpm6lvvgu1xvt.jpg' },
   { pattern: /parcelgo/i, path: 'https://res.cloudinary.com/shamcloud/image/upload/v1786216965/samim_portfolio/nedwrqoqxowyj98kkzsq.png' }
 ];
