@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import api, { getAssetUrl } from '../../lib/api';
+import api, { getAssetUrl, getProjectFallbackCover } from '../../lib/api';
 import ProjectDetailsModal from '../../components/ProjectDetailsModal';
 
 export default function ProjectsPage() {
@@ -106,7 +106,7 @@ export default function ProjectsPage() {
           <AnimatePresence mode="popLayout">
             {filteredProjects.map((project: any, index: number) => {
               const numStr = project.number || (index + 1 < 10 ? `0${index + 1}` : `${index + 1}`);
-              const imageUrl = getAssetUrl(project.imageUrl || project.image);
+              const imageUrl = getAssetUrl(project.imageUrl || project.image, undefined, project.slug || project.title);
               
               const techList: string[] = Array.isArray(project.techStack)
                 ? project.techStack
@@ -130,7 +130,7 @@ export default function ProjectsPage() {
                       alt={project.title}
                       className="project-card-thumb"
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src = '/dark_villain_frames_24fps_high_quality/frame_0001.jpg';
+                        (e.target as HTMLImageElement).src = getProjectFallbackCover(project.slug || project.title);
                       }}
                     />
 

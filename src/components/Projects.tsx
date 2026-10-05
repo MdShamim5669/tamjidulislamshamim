@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, useScroll, useTransform, useMotionValueEvent } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
-import api, { getAssetUrl } from '../lib/api';
+import api, { getAssetUrl, getProjectFallbackCover } from '../lib/api';
 import ProjectDetailsModal from './ProjectDetailsModal';
 import TrackingGlowText from './animations/TrackingGlowText';
 import { ArrowRight, Eye, Send, Sparkles } from 'lucide-react';
@@ -249,7 +249,7 @@ export default function Projects() {
               >
                 {projects.map((project: any, index: number) => {
                   const numStr = project.number || String(index + 1).padStart(2, '0');
-                  const imageUrl = getAssetUrl(project.imageUrl || project.image);
+                  const imageUrl = getAssetUrl(project.imageUrl || project.image, undefined, project.slug || project.title);
 
                   return (
                     <div
@@ -294,7 +294,7 @@ export default function Projects() {
                           }}
                           onError={(e) => {
                             (e.target as HTMLImageElement).src =
-                              '/dark_villain_frames_24fps_high_quality/frame_0001.jpg';
+                              getProjectFallbackCover(project.slug || project.title);
                           }}
                         />
                         <div className="ref-clean-img-overlay">

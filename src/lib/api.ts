@@ -97,24 +97,75 @@ export const warmUpBackend = () => {
 
 export default api;
 
+export const KNOWN_PROJECT_COVERS: Array<{ pattern: RegExp; path: string }> = [
+  { pattern: /meal[-_ ]?manager|download_1787855/i, path: '/projects/meal-manager.jpg' },
+  { pattern: /school[-_ ]?sphere|front_1788450/i, path: '/projects/school-sphere.jpg' },
+  { pattern: /invoice[-_ ]?flow|dashboard_one_1789015/i, path: '/projects/invoiceflow.jpg' },
+  { pattern: /ecospark|screenshot_2026-10-04/i, path: '/projects/ecospark.jpg' },
+  { pattern: /dhaka[-_ ]?tesla|tesla_hero_1791057/i, path: '/projects/dhaka-tesla-pool.jpg' },
+  { pattern: /planora|hero-event_1791147/i, path: '/projects/planora.jpg' },
+  { pattern: /safus/i, path: 'https://res.cloudinary.com/shamcloud/image/upload/v1786216598/samim_portfolio/jrlulyegpm6lvvgu1xvt.jpg' },
+  { pattern: /parcelgo/i, path: 'https://res.cloudinary.com/shamcloud/image/upload/v1786216965/samim_portfolio/nedwrqoqxowyj98kkzsq.png' }
+];
+
+/**
+ * Returns a high-resolution, verified cover asset for known projects.
+ */
+export const getProjectFallbackCover = (identifier?: string | null): string => {
+  if (!identifier) return '/dark_villain_frames_24fps_high_quality/frame_0001.jpg';
+  for (const item of KNOWN_PROJECT_COVERS) {
+    if (item.pattern.test(identifier)) {
+      return item.path;
+    }
+  }
+  return '/dark_villain_frames_24fps_high_quality/frame_0001.jpg';
+};
+
 /**
  * Normalizes any image or asset URL.
- * Automatically resolves relative backend `/uploads/...` paths to backend server host.
+ * Automatically resolves relative backend `/uploads/...` paths or project matches
+ * to high-performance local edge assets or Cloudinary URLs.
  */
-export const getAssetUrl = (url?: string | null, fallback: string = '/dark_villain_frames_24fps_high_quality/frame_0001.jpg'): string => {
-  if (!url || typeof url !== 'string' || !url.trim()) return fallback;
+export const getAssetUrl = (
+  url?: string | null,
+  fallback: string = '/dark_villain_frames_24fps_high_quality/frame_0001.jpg',
+  identifier?: string | null
+): string => {
+  // If identifier or url matches a known project asset, route directly to high-speed CDN/local asset
+  const searchStr = `${url || ''} ${identifier || ''}`;
+  for (const item of KNOWN_PROJECT_COVERS) {
+    if (item.pattern.test(searchStr)) {
+      // If the incoming URL is empty, null, or points to an ephemeral /uploads path, return verified asset
+      if (!url || typeof url !== 'string' || !url.trim() || url.startsWith('/uploads')) {
+        return item.path;
+      }
+    }
+  }
+
+  if (!url || typeof url !== 'string' || !url.trim()) {
+    return identifier ? getProjectFallbackCover(identifier) : fallback;
+  }
   const trimmed = url.trim();
-  
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
+
+  // If already absolute or local static path
+  if (
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('data:') ||
+    trimmed.startsWith('blob:') ||
+    (trimmed.startsWith('/') && !trimmed.startsWith('/uploads'))
+  ) {
     return trimmed;
   }
-  
+
   if (trimmed.startsWith('/uploads')) {
+    // If identifier matched, it was already handled above. Otherwise fallback to backend host
     const backendOrigin = (process.env.NEXT_PUBLIC_API_URL || 'https://animated-portfolio-server-1.onrender.com/api').replace(/\/api\/?$/, '');
     return `${backendOrigin}${trimmed}`;
   }
-  
+
   return trimmed;
 };
+
 
 
