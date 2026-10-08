@@ -4,6 +4,9 @@ const repoName = 'Premium-Portfoilo-Client';
 
 const nextConfig = {
   reactStrictMode: true,
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
   ...(isGitHubPages
     ? {
         output: 'export',

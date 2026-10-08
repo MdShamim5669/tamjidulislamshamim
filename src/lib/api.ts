@@ -105,7 +105,8 @@ export const KNOWN_PROJECT_COVERS: Array<{ pattern: RegExp; path: string }> = [
   { pattern: /dhaka[-_ ]?tesla|tesla_hero_1791057/i, path: 'https://res.cloudinary.com/shamcloud/image/upload/v1791194974/samim_portfolio/projects/zgznfthdbguyxnnza0ns.jpg' },
   { pattern: /planora|hero-event_1791147/i, path: 'https://res.cloudinary.com/shamcloud/image/upload/v1791194975/samim_portfolio/projects/fqh2zq9b7qfygb6mdby1.jpg' },
   { pattern: /safus/i, path: 'https://res.cloudinary.com/shamcloud/image/upload/v1786216598/samim_portfolio/jrlulyegpm6lvvgu1xvt.jpg' },
-  { pattern: /parcelgo/i, path: 'https://res.cloudinary.com/shamcloud/image/upload/v1786216965/samim_portfolio/nedwrqoqxowyj98kkzsq.png' }
+  { pattern: /parcelgo/i, path: 'https://res.cloudinary.com/shamcloud/image/upload/v1786216965/samim_portfolio/nedwrqoqxowyj98kkzsq.png' },
+  { pattern: /legal[-_ ]?ease|hero[-_ ]?legal/i, path: 'https://res.cloudinary.com/shamcloud/image/upload/v1791458354/samim_portfolio/projects/legalease_cover.jpg' }
 ];
 
 /**

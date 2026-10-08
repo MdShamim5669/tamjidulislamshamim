@@ -1691,7 +1691,7 @@ export default function AdminDashboard() {
                             e.stopPropagation();
                             if (e.dataTransfer.files?.[0]) {
                               handleImageUpload(e.dataTransfer.files[0], (url, publicId) => {
-                                setEditingItem({ ...editingItem, data: { ...editingItem.data, imageUrl: url, cloudinaryPublicId: publicId || null } });
+                                setEditingItem((prev: any) => prev ? ({ ...prev, data: { ...prev.data, imageUrl: url, cloudinaryPublicId: publicId || null } }) : null);
                               });
                             }
                           }}
@@ -1704,7 +1704,7 @@ export default function AdminDashboard() {
                             onChange={(e) => {
                               if (e.target.files?.[0]) {
                                 handleImageUpload(e.target.files?.[0], (url, publicId) => {
-                                  setEditingItem({ ...editingItem, data: { ...editingItem.data, imageUrl: url, cloudinaryPublicId: publicId || null } });
+                                  setEditingItem((prev: any) => prev ? ({ ...prev, data: { ...prev.data, imageUrl: url, cloudinaryPublicId: publicId || null } }) : null);
                                 });
                               }
                             }}
@@ -1799,7 +1799,7 @@ export default function AdminDashboard() {
                             e.stopPropagation();
                             if (e.dataTransfer.files?.[0]) {
                               handleImageUpload(e.dataTransfer.files[0], (url, publicId) => {
-                                setEditingItem({ ...editingItem, data: { ...editingItem.data, bannerUrl: url, image: url, cloudinaryPublicId: publicId || null } });
+                                setEditingItem((prev: any) => prev ? ({ ...prev, data: { ...prev.data, bannerUrl: url, image: url, cloudinaryPublicId: publicId || null } }) : null);
                               });
                             }
                           }}
@@ -1812,7 +1812,7 @@ export default function AdminDashboard() {
                             onChange={(e) => {
                               if (e.target.files?.[0]) {
                                 handleImageUpload(e.target.files[0], (url, publicId) => {
-                                  setEditingItem({ ...editingItem, data: { ...editingItem.data, bannerUrl: url, image: url, cloudinaryPublicId: publicId || null } });
+                                  setEditingItem((prev: any) => prev ? ({ ...prev, data: { ...prev.data, bannerUrl: url, image: url, cloudinaryPublicId: publicId || null } }) : null);
                                 });
                               }
                             }}
@@ -2125,7 +2125,7 @@ export default function AdminDashboard() {
                             e.stopPropagation();
                             if (e.dataTransfer.files?.[0]) {
                               handleImageUpload(e.dataTransfer.files[0], (url, publicId) => {
-                                setEditingItem({ ...editingItem, data: { ...editingItem.data, imageUrl: url, image: url, cloudinaryPublicId: publicId || null } });
+                                setEditingItem((prev: any) => prev ? ({ ...prev, data: { ...prev.data, imageUrl: url, image: url, cloudinaryPublicId: publicId || null } }) : null);
                               });
                             }
                           }}
@@ -2138,7 +2138,7 @@ export default function AdminDashboard() {
                             onChange={(e) => {
                               if (e.target.files?.[0]) {
                                 handleImageUpload(e.target.files[0], (url, publicId) => {
-                                  setEditingItem({ ...editingItem, data: { ...editingItem.data, imageUrl: url, image: url, cloudinaryPublicId: publicId || null } });
+                                  setEditingItem((prev: any) => prev ? ({ ...prev, data: { ...prev.data, imageUrl: url, image: url, cloudinaryPublicId: publicId || null } }) : null);
                                 });
                               }
                             }}
