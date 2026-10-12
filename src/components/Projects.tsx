@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import api, { getAssetUrl } from '../lib/api';
+import { INITIAL_PROJECTS } from '../lib/initialData';
 import ProjectDetailsModal from './ProjectDetailsModal';
 import TypewriterText from './TypewriterText';
 
@@ -18,33 +19,62 @@ export default function Projects() {
   const hasMoved = useRef(false);
 
   // TanStack Query for dynamic projects directly from PostgreSQL backend
-  const { data: projects = [], isLoading } = useQuery({
+  // Uses INITIAL_PROJECTS so cards display instantly without any cold-start delay
+  const { data: projects = INITIAL_PROJECTS, isLoading } = useQuery({
     queryKey: ['projects'],
     queryFn: async () => {
-      const res = await api.get('/projects');
-      if (res.data?.data && Array.isArray(res.data.data)) {
-        return res.data.data;
+      try {
+        const res = await api.get('/projects');
+        if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+          if (typeof window !== 'undefined') {
+            try {
+              localStorage.setItem('cached_projects', JSON.stringify(res.data.data));
+            } catch (_) {}
+          }
+          return res.data.data;
+        }
+      } catch (err) {
+        console.warn('Backend waking up, relying on resilient cache:', err);
       }
-      return [];
+      return INITIAL_PROJECTS;
     },
-    retry: 3,
-    retryDelay: 2000,
+    initialData: INITIAL_PROJECTS,
+    staleTime: 1000 * 60 * 5,
+    retry: 2,
+    retryDelay: 2500,
   });
 
   const totalDots = Math.max(1, projects.length - 1);
 
-  // Track active dot on scroll
+  // Real-time Horizontal Parallax Offset & Dot Tracking
   const handleScroll = () => {
     if (!sliderRef.current) return;
     const { scrollLeft, scrollWidth, clientWidth } = sliderRef.current;
     const maxScroll = scrollWidth - clientWidth;
     if (maxScroll <= 0) {
       setActiveDot(0);
-      return;
+    } else {
+      const ratio = scrollLeft / maxScroll;
+      const idx = Math.min(totalDots - 1, Math.round(ratio * (totalDots - 1)));
+      setActiveDot(idx);
     }
-    const ratio = scrollLeft / maxScroll;
-    const idx = Math.min(totalDots - 1, Math.round(ratio * (totalDots - 1)));
-    setActiveDot(idx);
+
+    // Differential parallax: calculate offset for each card relative to viewport center
+    const containerRect = sliderRef.current.getBoundingClientRect();
+    const cards = sliderRef.current.querySelectorAll<HTMLElement>('.ref-carousel-card');
+    cards.forEach((card) => {
+      const cardRect = card.getBoundingClientRect();
+      const centerDelta = (cardRect.left + cardRect.width / 2) - (containerRect.left + containerRect.width / 2);
+      const parallaxVal = Math.max(-30, Math.min(30, (centerDelta / containerRect.width) * 45));
+      card.style.setProperty('--parallax-x', `${parallaxVal}px`);
+    });
+  };
+
+  // Smooth Horizontal Wheel Navigation (without increasing section height)
+  const handleWheel = (e: React.WheelEvent) => {
+    if (sliderRef.current && Math.abs(e.deltaY) > Math.abs(e.deltaX) * 0.5) {
+      sliderRef.current.scrollLeft += e.deltaY * 0.85;
+    }
   };
 
   const scrollToDot = (dotIndex: number) => {
@@ -59,6 +89,11 @@ export default function Projects() {
     });
     setActiveDot(dotIndex);
   };
+
+  // Trigger initial parallax layout
+  useEffect(() => {
+    handleScroll();
+  }, [projects]);
 
   // Mouse Drag Handlers
   const handleMouseDown = (e: React.MouseEvent) => {
@@ -118,6 +153,7 @@ export default function Projects() {
           className="ref-slider-track-container"
           ref={sliderRef}
           onScroll={handleScroll}
+          onWheel={handleWheel}
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUpOrLeave}

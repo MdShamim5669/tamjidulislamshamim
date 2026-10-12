@@ -1,25 +1,123 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import api, { getAssetUrl } from '../../lib/api';
+import { INITIAL_COURSES, CourseItem } from '../../lib/initialData';
 
 export default function CoursesPage() {
-  // Fetch dynamic courses directly from PostgreSQL backend
-  const { data: courses = [], isLoading } = useQuery({
+  const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<'rating' | 'students' | 'newest' | 'az'>('rating');
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const pageSize = 4;
+
+  // TanStack Query for dynamic courses directly from PostgreSQL backend
+  // Uses INITIAL_COURSES so cards appear immediately with 0ms delay
+  const { data: courses = INITIAL_COURSES, isLoading } = useQuery({
     queryKey: ['courses'],
     queryFn: async () => {
-      const res = await api.get('/courses');
-      if (res.data?.data && Array.isArray(res.data.data)) {
-        return res.data.data;
+      try {
+        const res = await api.get('/courses');
+        if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+          if (typeof window !== 'undefined') {
+            try {
+              localStorage.setItem('cached_courses', JSON.stringify(res.data.data));
+            } catch (_) {}
+          }
+          return res.data.data;
+        }
+      } catch (err) {
+        console.warn('Live API delay, relying on cached courses:', err);
       }
-      return [];
+      return INITIAL_COURSES;
     },
-    retry: 3,
-    retryDelay: 2000,
+    initialData: INITIAL_COURSES,
+    staleTime: 1000 * 60 * 5,
+    retry: 2,
+    retryDelay: 2500,
   });
+
+  const categories = ['ALL', 'PROMPT ENGINEERING', 'AI AGENTS', 'PYTHON & ML', 'CAREER & NEGOTIATION'];
+
+  const getCategoryCount = (cat: string) => {
+    if (cat === 'ALL') return courses.length;
+    return courses.filter((c: any) => {
+      const text = `${c.title || ''} ${c.description || ''} ${(c.topics || []).join(' ')}`.toUpperCase();
+      if (cat === 'PROMPT ENGINEERING') return text.includes('CLAUDE') || text.includes('PROMPT');
+      if (cat === 'AI AGENTS') return text.includes('AGENT');
+      if (cat === 'PYTHON & ML') return text.includes('PYTHON') || text.includes('PYTORCH');
+      if (cat === 'CAREER & NEGOTIATION') return text.includes('NEGOTIATION') || text.includes('SALARY') || text.includes('IMMIGRANT');
+      return text.includes(cat);
+    }).length;
+  };
+
+  // Filter, Search, and Sort Pipeline
+  const processedCourses = useMemo(() => {
+    let list = [...courses];
+
+    // 1. Category Filter
+    if (selectedCategory !== 'ALL') {
+      list = list.filter((c: any) => {
+        const text = `${c.title || ''} ${c.description || ''} ${(c.topics || []).join(' ')}`.toUpperCase();
+        if (selectedCategory === 'PROMPT ENGINEERING') return text.includes('CLAUDE') || text.includes('PROMPT');
+        if (selectedCategory === 'AI AGENTS') return text.includes('AGENT');
+        if (selectedCategory === 'PYTHON & ML') return text.includes('PYTHON') || text.includes('PYTORCH');
+        if (selectedCategory === 'CAREER & NEGOTIATION') return text.includes('NEGOTIATION') || text.includes('SALARY') || text.includes('IMMIGRANT');
+        return text.includes(selectedCategory);
+      });
+    }
+
+    // 2. Search Query
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      list = list.filter((c: any) => {
+        const titleMatch = (c.title || '').toLowerCase().includes(q);
+        const descMatch = (c.description || '').toLowerCase().includes(q);
+        const platMatch = (c.platform || '').toLowerCase().includes(q);
+        const topicMatch = Array.isArray(c.topics)
+          ? c.topics.some((t: string) => t.toLowerCase().includes(q))
+          : false;
+
+        return titleMatch || descMatch || platMatch || topicMatch;
+      });
+    }
+
+    // 3. Sorting
+    if (sortBy === 'rating') {
+      list.sort((a: any, b: any) => (b.rating || 4.9) - (a.rating || 4.9));
+    } else if (sortBy === 'students') {
+      list.sort((a: any, b: any) => (b.studentsCount || 0) - (a.studentsCount || 0));
+    } else if (sortBy === 'newest') {
+      list.sort((a: any, b: any) => {
+        const dateA = new Date(a.createdAt || 0).getTime();
+        const dateB = new Date(b.createdAt || 0).getTime();
+        return dateB - dateA;
+      });
+    } else if (sortBy === 'az') {
+      list.sort((a: any, b: any) => (a.title || '').localeCompare(b.title || ''));
+    }
+
+    return list;
+  }, [courses, selectedCategory, searchQuery, sortBy]);
+
+  // Pagination Slice
+  const totalPages = Math.max(1, Math.ceil(processedCourses.length / pageSize));
+  const validPage = Math.min(currentPage, totalPages);
+  const paginatedCourses = processedCourses.slice((validPage - 1) * pageSize, validPage * pageSize);
+
+  const handleCategorySelect = (cat: string) => {
+    setSelectedCategory(cat);
+    setCurrentPage(1);
+  };
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value);
+    setCurrentPage(1);
+  };
 
   return (
     <div className="services-page-container">
@@ -55,24 +153,114 @@ export default function CoursesPage() {
           <p className="services-hero-desc">
             Production-grade learning programs educating developers globally on autonomous agent design, structured prompt engineering, full-stack Next.js systems, and synthetic media workflows.
           </p>
+
+          {/* Luxury Filter & Search Controls Bar */}
+          <div className="archive-controls-bar">
+            {/* Search Input and Sort Select Row */}
+            <div className="archive-search-sort-row">
+              <div className="archive-search-wrapper">
+                <svg
+                  className="archive-search-icon"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  height="16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                  type="text"
+                  className="archive-search-input"
+                  placeholder="Search masterclasses, topics, or technologies..."
+                  value={searchQuery}
+                  onChange={handleSearchChange}
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    className="archive-search-clear"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setCurrentPage(1);
+                    }}
+                    title="Clear search"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+
+              <div className="archive-sort-group">
+                <span className="archive-sort-label">Sort:</span>
+                <select
+                  className="archive-sort-select"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as any)}
+                >
+                  <option value="rating">Highest Rated</option>
+                  <option value="students">Most Students</option>
+                  <option value="newest">Newest First</option>
+                  <option value="az">Alphabetical (A - Z)</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Category Filter Pills */}
+            <div className="services-category-bar">
+              {categories.map((cat) => {
+                const count = getCategoryCount(cat);
+                return (
+                  <button
+                    type="button"
+                    key={cat}
+                    className={`category-pill ${selectedCategory === cat ? 'active' : ''}`}
+                    onClick={() => handleCategorySelect(cat)}
+                  >
+                    <span>{cat}</span>
+                    {count > 0 && <span style={{ opacity: 0.7, fontSize: '10px', marginLeft: '4px' }}>({count})</span>}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Results Count & Query Status */}
+            <div className="archive-results-info">
+              Showing {paginatedCourses.length} of {processedCourses.length} masterclasses
+              {searchQuery && ` matching "${searchQuery}"`}
+            </div>
+          </div>
         </section>
 
         {/* Split Courses Catalog List (Left: Info | Right: Picture Div) */}
         <section className="course-catalog-list-wrap">
-          {courses.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '80px 20px', color: 'rgba(245, 238, 234, 0.7)' }}>
-              <p style={{ fontSize: '1.2rem', marginBottom: '10px' }}>No courses or masterclasses published yet.</p>
-              <p style={{ fontSize: '0.9rem', color: 'rgba(245, 238, 234, 0.4)' }}>You can create and publish courses anytime via the Admin Dashboard.</p>
+          {paginatedCourses.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '60px 20px', color: 'rgba(245, 238, 234, 0.7)' }}>
+              <p style={{ fontSize: '1.2rem', marginBottom: '10px' }}>No courses match your search or filter.</p>
+              <button
+                type="button"
+                className="category-pill active"
+                onClick={() => {
+                  setSelectedCategory('ALL');
+                  setSearchQuery('');
+                  setCurrentPage(1);
+                }}
+              >
+                Reset Filters
+              </button>
             </div>
           ) : (
             <AnimatePresence mode="popLayout">
-              {courses.map((course: any, index: number) => {
-                const numStr = course.number || (index < 9 ? `0${index + 1}.` : `${index + 1}.`);
+              {paginatedCourses.map((course: any, index: number) => {
+                const itemIndex = (validPage - 1) * pageSize + index + 1;
+                const numStr = course.number || (itemIndex < 10 ? `0${itemIndex}.` : `${itemIndex}.`);
                 const ratingVal = course.rating || 4.9;
-                const studentsCountStr = course.studentsCount ? `${course.studentsCount}+ STUDENTS` : (course.students || '1200+ STUDENTS');
+                const studentsCountStr = course.studentsCount ? `${course.studentsCount}+ STUDENTS` : (course.students || '1500+ STUDENTS');
                 const ratingText = `★ ${ratingVal} (${studentsCountStr})`;
                 const platformLabel = (course.platform || 'UDEMY').toUpperCase();
-                const courseImg = getAssetUrl(course.bannerUrl || course.image || course.imageUrl, index % 2 === 0 ? '/dark_villain_frames_24fps_high_quality/frame_0001.jpg' : '/campus_photo.png');
+                const courseImg = getAssetUrl(course.bannerUrl || course.image || course.imageUrl, '/dark_villain_frames_24fps_high_quality/frame_0001.jpg');
                 const courseUrl = course.courseUrl || course.liveUrl || 'https://www.udemy.com';
 
                 return (
@@ -106,7 +294,7 @@ export default function CoursesPage() {
                         <div className="course-split-metrics-group">
                           <span className="metrics-eyebrow-label">COURSE METRICS:</span>
                           <div className="metrics-chips-stack">
-                            <span className="metric-chip-pill">★ {course.rating || 4.9} Rating</span>
+                            <span className="metric-chip-pill">★ {ratingVal} Rating</span>
                             <span className="metric-chip-pill">✓ Certificate of Completion</span>
                             <span className="metric-chip-pill">✓ Hands-on Code Repos</span>
                           </div>
@@ -139,8 +327,8 @@ export default function CoursesPage() {
                             (e.target as HTMLImageElement).src = '/dark_villain_frames_24fps_high_quality/frame_0001.jpg';
                           }}
                         />
-                        <div className="course-media-badge">
-                          <span>{course.badge || 'UDEMY'}</span>
+                        <div className="course-media-overlay">
+                          <span className="course-media-badge">PRO CURRICULUM ✦</span>
                         </div>
                       </div>
                     </div>
@@ -151,26 +339,44 @@ export default function CoursesPage() {
           )}
         </section>
 
-        {/* Bottom Banner */}
-        <section className="services-cta-banner">
-          <div className="cta-banner-glow"></div>
-          <div className="cta-banner-inner">
-            <span className="cta-banner-badge">CONTINUOUS LEARNING ✦ 2026</span>
-            <h2 className="cta-banner-title">Want a Custom Workshop or Corporate Training?</h2>
-            <p className="cta-banner-desc">
-              Delivering customized corporate masterclasses on LLM agents, prompt engineering frameworks, and full-stack system architecture.
-            </p>
-            <div className="cta-banner-btn-group">
-              <Link href="/#contact" className="cta-primary-btn">
-                <span>Inquire Corporate Training</span>
-                <span className="sparkle">✦</span>
-              </Link>
-              <Link href="/" className="cta-secondary-btn">
-                <span>Return to Portfolio</span>
-              </Link>
-            </div>
+        {/* Luxury Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="archive-pagination-wrap">
+            <button
+              type="button"
+              className="archive-page-btn"
+              disabled={validPage <= 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              aria-label="Previous Page"
+            >
+              ← Prev
+            </button>
+
+            {Array.from({ length: totalPages }).map((_, i) => {
+              const pNum = i + 1;
+              return (
+                <button
+                  key={pNum}
+                  type="button"
+                  className={`archive-page-btn ${validPage === pNum ? 'active' : ''}`}
+                  onClick={() => setCurrentPage(pNum)}
+                >
+                  {pNum}
+                </button>
+              );
+            })}
+
+            <button
+              type="button"
+              className="archive-page-btn"
+              disabled={validPage >= totalPages}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              aria-label="Next Page"
+            >
+              Next →
+            </button>
           </div>
-        </section>
+        )}
       </main>
     </div>
   );

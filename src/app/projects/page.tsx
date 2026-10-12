@@ -1,28 +1,45 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import api, { getAssetUrl } from '../../lib/api';
+import { INITIAL_PROJECTS, ProjectItem } from '../../lib/initialData';
 import ProjectDetailsModal from '../../components/ProjectDetailsModal';
 
 export default function ProjectsPage() {
   const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<'newest' | 'featured' | 'az'>('newest');
+  const [currentPage, setCurrentPage] = useState(1);
   const [selectedProject, setSelectedProject] = useState<any | null>(null);
 
-  // TanStack Query for dynamic projects directly from PostgreSQL backend
-  const { data: projects = [], isLoading } = useQuery({
+  const pageSize = 6;
+
+  // TanStack Query for dynamic projects with instant fallback cache
+  const { data: projects = INITIAL_PROJECTS, isLoading } = useQuery({
     queryKey: ['projects'],
     queryFn: async () => {
-      const res = await api.get('/projects');
-      if (res.data?.data && Array.isArray(res.data.data)) {
-        return res.data.data;
+      try {
+        const res = await api.get('/projects');
+        if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+          if (typeof window !== 'undefined') {
+            try {
+              localStorage.setItem('cached_projects', JSON.stringify(res.data.data));
+            } catch (_) {}
+          }
+          return res.data.data;
+        }
+      } catch (err) {
+        console.warn('Live API delay, relying on cached projects:', err);
       }
-      return [];
+      return INITIAL_PROJECTS;
     },
-    retry: 3,
-    retryDelay: 2000,
+    initialData: INITIAL_PROJECTS,
+    staleTime: 1000 * 60 * 5,
+    retry: 2,
+    retryDelay: 2500,
   });
 
   const categories = ['ALL', 'FULL-STACK WEB', 'BACKEND & APIS', 'AI & MACHINE LEARNING', 'AUTONOMOUS AI'];
@@ -35,12 +52,67 @@ export default function ProjectsPage() {
     }).length;
   };
 
-  const filteredProjects = selectedCategory === 'ALL'
-    ? projects
-    : projects.filter((p: any) => {
+  // Filter, Search, and Sort Pipeline
+  const processedProjects = useMemo(() => {
+    let list = [...projects];
+
+    // 1. Category Filter
+    if (selectedCategory !== 'ALL') {
+      list = list.filter((p: any) => {
         const cat = (p.category || '').toUpperCase();
         return cat.includes(selectedCategory) || selectedCategory.includes(cat);
       });
+    }
+
+    // 2. Search Query
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      list = list.filter((p: any) => {
+        const titleMatch = (p.title || '').toLowerCase().includes(q);
+        const descMatch = (p.description || '').toLowerCase().includes(q);
+        const subMatch = (p.subtitle || '').toLowerCase().includes(q);
+        const catMatch = (p.category || '').toLowerCase().includes(q);
+        const techMatch = Array.isArray(p.techStack)
+          ? p.techStack.some((t: string) => t.toLowerCase().includes(q))
+          : false;
+
+        return titleMatch || descMatch || subMatch || catMatch || techMatch;
+      });
+    }
+
+    // 3. Sorting
+    if (sortBy === 'newest') {
+      list.sort((a: any, b: any) => {
+        const dateA = new Date(a.createdAt || 0).getTime();
+        const dateB = new Date(b.createdAt || 0).getTime();
+        return dateB - dateA;
+      });
+    } else if (sortBy === 'featured') {
+      list.sort((a: any, b: any) => {
+        if (a.featured === b.featured) return 0;
+        return a.featured ? -1 : 1;
+      });
+    } else if (sortBy === 'az') {
+      list.sort((a: any, b: any) => (a.title || '').localeCompare(b.title || ''));
+    }
+
+    return list;
+  }, [projects, selectedCategory, searchQuery, sortBy]);
+
+  // Pagination Slice
+  const totalPages = Math.max(1, Math.ceil(processedProjects.length / pageSize));
+  const validPage = Math.min(currentPage, totalPages);
+  const paginatedProjects = processedProjects.slice((validPage - 1) * pageSize, validPage * pageSize);
+
+  const handleCategorySelect = (cat: string) => {
+    setSelectedCategory(cat);
+    setCurrentPage(1);
+  };
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchQuery(e.target.value);
+    setCurrentPage(1);
+  };
 
   return (
     <div className="projects-archive-page">
@@ -65,7 +137,7 @@ export default function ProjectsPage() {
         </Link>
       </header>
 
-      {/* Main Content Area (Wide 3-in-a-row Container) */}
+      {/* Main Content Area */}
       <main className="projects-archive-main">
         {/* Page Hero Header */}
         <section className="services-hero-section">
@@ -77,104 +149,220 @@ export default function ProjectsPage() {
             Explore verified full-stack applications, distributed backend microservices, and applied AI pipelines built with production-first engineering standards.
           </p>
 
-          {/* Category Filter Pills */}
-          <div className="services-category-bar">
-            {categories.map((cat) => {
-              const count = getCategoryCount(cat);
-              return (
-                <button
-                  type="button"
-                  key={cat}
-                  className={`category-pill ${selectedCategory === cat ? 'active' : ''}`}
-                  onClick={() => setSelectedCategory(cat)}
+          {/* Luxury Filter & Search Controls Bar */}
+          <div className="archive-controls-bar">
+            {/* Search Input and Sort Select Row */}
+            <div className="archive-search-sort-row">
+              <div className="archive-search-wrapper">
+                <svg
+                  className="archive-search-icon"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  height="16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
                 >
-                  <span>{cat}</span>
-                  {count > 0 && <span style={{ opacity: 0.7, fontSize: '10px', marginLeft: '4px' }}>({count})</span>}
-                </button>
-              );
-            })}
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                  type="text"
+                  className="archive-search-input"
+                  placeholder="Search by title, technology, or keywords..."
+                  value={searchQuery}
+                  onChange={handleSearchChange}
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    className="archive-search-clear"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setCurrentPage(1);
+                    }}
+                    title="Clear search"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+
+              <div className="archive-sort-group">
+                <span className="archive-sort-label">Sort:</span>
+                <select
+                  className="archive-sort-select"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as any)}
+                >
+                  <option value="newest">Newest First</option>
+                  <option value="featured">Featured First</option>
+                  <option value="az">Alphabetical (A - Z)</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Category Filter Pills */}
+            <div className="services-category-bar">
+              {categories.map((cat) => {
+                const count = getCategoryCount(cat);
+                return (
+                  <button
+                    type="button"
+                    key={cat}
+                    className={`category-pill ${selectedCategory === cat ? 'active' : ''}`}
+                    onClick={() => handleCategorySelect(cat)}
+                  >
+                    <span>{cat}</span>
+                    {count > 0 && <span style={{ opacity: 0.7, fontSize: '10px', marginLeft: '4px' }}>({count})</span>}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Results Count & Query Status */}
+            <div className="archive-results-info">
+              Showing {paginatedProjects.length} of {processedProjects.length} projects
+              {searchQuery && ` matching "${searchQuery}"`}
+            </div>
           </div>
         </section>
 
         {/* 3 Projects Per Row Grid */}
         <section className="projects-grid-3col">
-          <AnimatePresence mode="popLayout">
-            {filteredProjects.map((project: any, index: number) => {
-              const numStr = project.number || (index + 1 < 10 ? `0${index + 1}` : `${index + 1}`);
-              const imageUrl = getAssetUrl(project.imageUrl || project.image);
-              
-              const techList: string[] = Array.isArray(project.techStack)
-                ? project.techStack
-                : (typeof project.techStack === 'string' ? project.techStack.split(',').map((s: string) => s.trim()).filter(Boolean) : []);
+          {paginatedProjects.length === 0 ? (
+            <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '60px 20px', color: 'rgba(241, 245, 249, 0.6)' }}>
+              <p style={{ fontSize: '1.2rem', marginBottom: '8px' }}>No projects match your search or filter.</p>
+              <button
+                type="button"
+                className="category-pill active"
+                onClick={() => {
+                  setSelectedCategory('ALL');
+                  setSearchQuery('');
+                  setCurrentPage(1);
+                }}
+              >
+                Reset Filters
+              </button>
+            </div>
+          ) : (
+            <AnimatePresence mode="popLayout">
+              {paginatedProjects.map((project: any, index: number) => {
+                const numStr = project.number || ((validPage - 1) * pageSize + index + 1 < 10 ? `0${(validPage - 1) * pageSize + index + 1}` : `${(validPage - 1) * pageSize + index + 1}`);
+                const imageUrl = getAssetUrl(project.imageUrl || project.image);
+                
+                const techList: string[] = Array.isArray(project.techStack)
+                  ? project.techStack
+                  : (typeof project.techStack === 'string' ? project.techStack.split(',').map((s: string) => s.trim()).filter(Boolean) : []);
 
-              return (
-                <motion.div
-                  layout
-                  key={project.id || index}
-                  className="project-archive-card"
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                  onClick={() => setSelectedProject(project)}
-                >
-                  {/* Top Image Box */}
-                  <div className="project-card-image-box">
-                    <img
-                      src={imageUrl}
-                      alt={project.title}
-                      className="project-card-thumb"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = '/dark_villain_frames_24fps_high_quality/frame_0001.jpg';
-                      }}
-                    />
+                return (
+                  <motion.div
+                    layout
+                    key={project.id || index}
+                    className="project-archive-card"
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
+                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    onClick={() => setSelectedProject(project)}
+                  >
+                    {/* Top Image Box */}
+                    <div className="project-card-image-box">
+                      <img
+                        src={imageUrl}
+                        alt={project.title}
+                        className="project-card-thumb"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = '/dark_villain_frames_24fps_high_quality/frame_0001.jpg';
+                        }}
+                      />
 
-                    {/* Floating Top Badges */}
-                    <div className="project-card-top-badges">
-                      <span className="project-category-tag">{project.category || 'Full-Stack Web'}</span>
-                      <span className="project-index-pill">{numStr}</span>
-                    </div>
-
-                    {/* Hover Overlay */}
-                    <div className="project-hover-overlay">
-                      <span className="project-hover-cta">INSPECT ARCHITECTURE ✦</span>
-                    </div>
-                  </div>
-
-                  {/* Card Body Details */}
-                  <div className="project-card-body">
-                    <h3 className="project-card-title" title={project.title}>
-                      {project.title}
-                    </h3>
-                    <p className="project-card-desc">
-                      {project.description || project.subtitle || 'Production-grade full stack system architecture and engineering deployment.'}
-                    </p>
-
-                    {/* Tech Stack Pills */}
-                    {techList.length > 0 && (
-                      <div className="project-tech-badges">
-                        {techList.slice(0, 4).map((tech, tIdx) => (
-                          <span key={tIdx} className="project-tech-pill">
-                            {tech}
-                          </span>
-                        ))}
+                      {/* Floating Top Badges */}
+                      <div className="project-card-top-badges">
+                        <span className="project-category-tag">{project.category || 'Full-Stack Web'}</span>
+                        <span className="project-index-pill">{numStr}</span>
                       </div>
-                    )}
 
-                    {/* Card Footer Row */}
-                    <div className="project-card-footer">
-                      <span className="project-footer-explore">
-                        <span>Case Study &amp; Demo</span>
-                        <span className="project-footer-arrow">→</span>
-                      </span>
-                      <span className="project-footer-number">{numStr}</span>
+                      {/* Hover Overlay */}
+                      <div className="project-hover-overlay">
+                        <span className="project-hover-cta">INSPECT ARCHITECTURE ✦</span>
+                      </div>
                     </div>
-                  </div>
-                </motion.div>
+
+                    {/* Card Body Details */}
+                    <div className="project-card-body">
+                      <h3 className="project-card-title" title={project.title}>
+                        {project.title}
+                      </h3>
+                      <p className="project-card-desc">
+                        {project.description || project.subtitle || 'Production-grade full stack system architecture and engineering deployment.'}
+                      </p>
+
+                      {/* Tech Stack Pills */}
+                      {techList.length > 0 && (
+                        <div className="project-tech-badges">
+                          {techList.slice(0, 4).map((tech, tIdx) => (
+                            <span key={tIdx} className="project-tech-pill">
+                              {tech}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Card Footer Row */}
+                      <div className="project-card-footer">
+                        <span className="project-footer-explore">
+                          <span>Case Study &amp; Demo</span>
+                          <span className="project-footer-arrow">→</span>
+                        </span>
+                        <span className="project-footer-number">{numStr}</span>
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+          )}
+        </section>
+
+        {/* Luxury Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="archive-pagination-wrap">
+            <button
+              type="button"
+              className="archive-page-btn"
+              disabled={validPage <= 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              aria-label="Previous Page"
+            >
+              ← Prev
+            </button>
+
+            {Array.from({ length: totalPages }).map((_, i) => {
+              const pNum = i + 1;
+              return (
+                <button
+                  key={pNum}
+                  type="button"
+                  className={`archive-page-btn ${validPage === pNum ? 'active' : ''}`}
+                  onClick={() => setCurrentPage(pNum)}
+                >
+                  {pNum}
+                </button>
               );
             })}
-          </AnimatePresence>
-        </section>
+
+            <button
+              type="button"
+              className="archive-page-btn"
+              disabled={validPage >= totalPages}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              aria-label="Next Page"
+            >
+              Next →
+            </button>
+          </div>
+        )}
 
         {/* Bottom CTA Banner */}
         <section className="services-cta-banner" style={{ marginTop: '80px' }}>

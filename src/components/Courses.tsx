@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import api, { getAssetUrl } from '../lib/api';
+import { INITIAL_COURSES } from '../lib/initialData';
 import TypewriterText from './TypewriterText';
 
 export default function Courses() {
@@ -15,23 +16,30 @@ export default function Courses() {
   const hasMoved = useRef(false);
 
   // TanStack Query for dynamic courses directly from PostgreSQL backend
-  const { data: courses = [], isLoading } = useQuery({
+  // Uses INITIAL_COURSES so educational cards appear instantly without cold-start delay
+  const { data: courses = INITIAL_COURSES, isLoading } = useQuery({
     queryKey: ['courses'],
     queryFn: async () => {
-      const res = await api.get('/courses');
-      if (res.data?.data && Array.isArray(res.data.data)) {
-        return res.data.data;
+      try {
+        const res = await api.get('/courses');
+        if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+          if (typeof window !== 'undefined') {
+            try {
+              localStorage.setItem('cached_courses', JSON.stringify(res.data.data));
+            } catch (_) {}
+          }
+          return res.data.data;
+        }
+      } catch (err) {
+        console.warn('Backend waking up, using resilient cache for courses:', err);
       }
-      return [];
+      return INITIAL_COURSES;
     },
-    retry: 3,
-    retryDelay: 2000,
+    initialData: INITIAL_COURSES,
+    staleTime: 1000 * 60 * 5,
+    retry: 2,
+    retryDelay: 2500,
   });
-
-  // If no courses in database, do not show section on homepage
-  if (!isLoading && courses.length === 0) {
-    return null;
-  }
 
   // Mouse Drag / Swipe Handlers
   const handleMouseDown = (e: React.MouseEvent) => {

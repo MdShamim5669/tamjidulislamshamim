@@ -52,8 +52,7 @@ export default function Skills() {
   const [activeTab, setActiveTab] = useState<SkillCategory>('frontend');
   const currentSkills = categorizedSkills[activeTab];
 
-  // Circle Geometry Calculations (Radius 42, Circumference ~263.89)
-  const radius = 42;
+  const radius = 40;
   const circumference = 2 * Math.PI * radius;
 
   return (
@@ -67,112 +66,125 @@ export default function Skills() {
         <span className="section-tag">ENGINEERING COMPETENCIES</span>
       </div>
 
-      {/* 100% Seamless Continuous Infinite Marquee Header */}
-      <div className="skills-marquee-container">
-        <div className="skills-marquee-group">
-          {marqueeTechList.map((tech, idx) => (
-            <div className="skill-pill-box" key={`set1-${idx}`} title={tech.name}>
-              <img src={tech.logo} alt={tech.name} className="skill-tech-img" />
-              <span className="skill-tech-name">{tech.name}</span>
+      {/* 3-Column Split Layout keeping the center empty for character animation */}
+      <div className="skills-split-layout">
+        {/* Left Column: Tech Marquee & Category Switcher */}
+        <div className="skills-col-left">
+          <div className="skills-left-meta">
+            <span className="skills-eyebrow-accent">— TECHNICAL SPECIALIZATION</span>
+            <h3 className="skills-main-heading">Core Stack &amp; Architectural Focus</h3>
+            <p className="skills-meta-desc">
+              Select a domain below to inspect proficiency metrics, runtime frameworks, and production experience.
+            </p>
+          </div>
+
+          {/* Interactive Category Switcher Tabs */}
+          <div className="skills-tab-bar">
+            <button
+              type="button"
+              className={`skills-tab-btn ${activeTab === 'frontend' ? 'active' : ''}`}
+              onClick={() => setActiveTab('frontend')}
+            >
+              <span className="tab-dot"></span>
+              <span>Frontend Systems</span>
+            </button>
+
+            <button
+              type="button"
+              className={`skills-tab-btn ${activeTab === 'backend' ? 'active' : ''}`}
+              onClick={() => setActiveTab('backend')}
+            >
+              <span className="tab-dot"></span>
+              <span>Backend &amp; Cloud</span>
+            </button>
+
+            <button
+              type="button"
+              className={`skills-tab-btn ${activeTab === 'ai' ? 'active' : ''}`}
+              onClick={() => setActiveTab('ai')}
+            >
+              <span className="tab-dot"></span>
+              <span>Autonomous AI &amp; ML</span>
+            </button>
+          </div>
+
+          {/* Continuous Tech Marquee in Left Column */}
+          <div className="skills-marquee-container">
+            <div className="skills-marquee-group">
+              {marqueeTechList.map((tech, idx) => (
+                <div className="skill-pill-box" key={`set1-${idx}`} title={tech.name}>
+                  <img src={tech.logo} alt={tech.name} className="skill-tech-img" />
+                  <span className="skill-tech-name">{tech.name}</span>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-        <div className="skills-marquee-group" aria-hidden="true">
-          {marqueeTechList.map((tech, idx) => (
-            <div className="skill-pill-box" key={`set2-${idx}`} title={tech.name}>
-              <img src={tech.logo} alt={tech.name} className="skill-tech-img" />
-              <span className="skill-tech-name">{tech.name}</span>
+            <div className="skills-marquee-group" aria-hidden="true">
+              {marqueeTechList.map((tech, idx) => (
+                <div className="skill-pill-box" key={`set2-${idx}`} title={tech.name}>
+                  <img src={tech.logo} alt={tech.name} className="skill-tech-img" />
+                  <span className="skill-tech-name">{tech.name}</span>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Luxury Skills Glass Container with Interactive Category Tabs */}
-      <div className="skills-interactive-container">
-        {/* Category Switcher Tabs */}
-        <div className="skills-tab-bar">
-          <button
-            type="button"
-            className={`skills-tab-btn ${activeTab === 'frontend' ? 'active' : ''}`}
-            onClick={() => setActiveTab('frontend')}
-          >
-            <span className="tab-dot"></span>
-            <span>Frontend Skills</span>
-          </button>
-
-          <button
-            type="button"
-            className={`skills-tab-btn ${activeTab === 'backend' ? 'active' : ''}`}
-            onClick={() => setActiveTab('backend')}
-          >
-            <span className="tab-dot"></span>
-            <span>Backend Skills</span>
-          </button>
-
-          <button
-            type="button"
-            className={`skills-tab-btn ${activeTab === 'ai' ? 'active' : ''}`}
-            onClick={() => setActiveTab('ai')}
-          >
-            <span className="tab-dot"></span>
-            <span>AI &amp; ML Skills</span>
-          </button>
+          </div>
         </div>
 
-        {/* Circular Percentage Meters Grid (Strict 3-4 Key Technologies) */}
-        <div className="skills-meters-grid">
-          {currentSkills.map((skill, index) => {
-            const strokeDashoffset = circumference - (skill.percentage / 100) * circumference;
+        {/* Center Column: Empty Viewport Spacer keeping 3D character animation 100% visible */}
+        <div className="skills-col-center" aria-hidden="true"></div>
 
-            return (
-              <div className="skill-meter-card" key={`${activeTab}-${index}`}>
-                {/* Circular Animated SVG Progress Gauge */}
-                <div className="circle-gauge-wrap">
-                  <svg className="circle-gauge-svg" width="110" height="110" viewBox="0 0 100 100">
-                    {/* Background Base Ring */}
-                    <circle
-                      className="gauge-bg-ring"
-                      cx="50"
-                      cy="50"
-                      r={radius}
-                      strokeWidth="7"
-                      fill="transparent"
-                    />
-                    {/* Active Gradient/Color Stroke Ring */}
-                    <circle
-                      className="gauge-active-ring"
-                      cx="50"
-                      cy="50"
-                      r={radius}
-                      strokeWidth="7"
-                      fill="transparent"
-                      stroke={skill.color}
-                      strokeDasharray={circumference}
-                      strokeDashoffset={strokeDashoffset}
-                      strokeLinecap="round"
-                      style={{
-                        filter: `drop-shadow(0 0 8px ${skill.color}88)`
-                      }}
-                    />
-                  </svg>
+        {/* Right Column: Circular Percentage Meters Grid */}
+        <div className="skills-col-right">
+          <div className="skills-meters-grid">
+            {currentSkills.map((skill, index) => {
+              const strokeDashoffset = circumference - (skill.percentage / 100) * circumference;
 
-                  {/* Percentage Value Centered */}
-                  <div className="gauge-center-val">
-                    <span className="percent-num">{skill.percentage}%</span>
+              return (
+                <div className="skill-meter-card" key={`${activeTab}-${index}`}>
+                  {/* Circular Animated SVG Progress Gauge */}
+                  <div className="circle-gauge-wrap">
+                    <svg className="circle-gauge-svg" width="95" height="95" viewBox="0 0 100 100">
+                      <circle
+                        className="gauge-bg-ring"
+                        cx="50"
+                        cy="50"
+                        r={radius}
+                        strokeWidth="7"
+                        fill="transparent"
+                      />
+                      <circle
+                        className="gauge-active-ring"
+                        cx="50"
+                        cy="50"
+                        r={radius}
+                        strokeWidth="7"
+                        fill="transparent"
+                        stroke={skill.color}
+                        strokeDasharray={circumference}
+                        strokeDashoffset={strokeDashoffset}
+                        strokeLinecap="round"
+                        style={{
+                          filter: `drop-shadow(0 0 8px ${skill.color}88)`
+                        }}
+                      />
+                    </svg>
+
+                    <div className="gauge-center-val">
+                      <span className="percent-num">{skill.percentage}%</span>
+                    </div>
+                  </div>
+
+                  {/* Tech Title & Category Tag */}
+                  <div className="skill-meta-info">
+                    <div className="skill-title-row">
+                      <img src={skill.logo} alt={skill.name} className="skill-inline-icon" />
+                      <h4 className="skill-name-text">{skill.name}</h4>
+                    </div>
+                    <span className="skill-level-text">{skill.level}</span>
                   </div>
                 </div>
-
-                {/* Tech Title & Category Tag */}
-                <div className="skill-meta-info">
-                  <div className="skill-title-row">
-                    <img src={skill.logo} alt={skill.name} className="skill-inline-icon" />
-                    <h4 className="skill-name-text">{skill.name}</h4>
-                  </div>
-                  <span className="skill-level-text">{skill.level}</span>
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>

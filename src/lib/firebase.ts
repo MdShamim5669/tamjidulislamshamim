@@ -2,13 +2,13 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAnalytics, isSupported } from 'firebase/analytics';
 
 export const firebaseConfig = {
-  apiKey: "AIzaSyALMpgBLO6J_7ewh7fonTyPsSbTtwRhFIs",
-  authDomain: "tamjidulislamshamim-b6175.firebaseapp.com",
-  projectId: "tamjidulislamshamim-b6175",
-  storageBucket: "tamjidulislamshamim-b6175.firebasestorage.app",
-  messagingSenderId: "810902546592",
-  appId: "1:810902546592:web:1665cd7c7ab89b077641c5",
-  measurementId: "G-9DQ0L4X977"
+  apiKey: "AIzaSyCMP-CbDZAm54taTz4KW_5ugKczwwYUR30",
+  authDomain: "mdsamim.firebaseapp.com",
+  projectId: "mdsamim",
+  storageBucket: "mdsamim.firebasestorage.app",
+  messagingSenderId: "786483955987",
+  appId: "1:786483955987:web:c6fd7c9e4b30ba473ff2e6",
+  measurementId: "G-5YLBNRSBW3"
 };
 
 // Initialize Firebase safely (avoid multi-initialization in SSR)

@@ -19,7 +19,7 @@ const defaultServices = [
       { bold: 'Hybrid SSR/SSG:', text: 'Sub-second page loads, automated SEO optimization, and 99+ Lighthouse performance scores.' },
       { bold: 'Payment Pipelines:', text: 'End-to-end checkout integrations with Stripe & SSLCommerz with idempotent webhook handling.' }
     ],
-    image: '/dark_villain_frames_24fps_high_quality/frame_0001.jpg'
+    image: 'https://res.cloudinary.com/shamcloud/image/upload/v1786214532/samim_portfolio/cbfuaw7qewh04w544y3u.png'
   },
   {
     number: '02.',
@@ -32,7 +32,7 @@ const defaultServices = [
       { bold: 'Cryptographic Security:', text: 'Multi-factor PIN/JWT auth, Resend OTP email verification, and granular Role-Based Access Control (RBAC).' },
       { bold: 'Business Logic Engines:', text: 'Automated fare calculation, transaction settlement, and idempotent background queue workers.' }
     ],
-    image: '/campus_photo.png'
+    image: 'https://res.cloudinary.com/shamcloud/image/upload/v1786214815/samim_portfolio/wuh8d7sfxzojq1tux54a.png'
   },
   {
     number: '03.',
@@ -45,7 +45,7 @@ const defaultServices = [
       { bold: 'Subagent Workflows:', text: 'Multi-agent orchestration, tool calling, hallucination guardrails, and automated developer pipelines.' },
       { bold: 'Productivity Optimization:', text: 'AI-assisted coding workflows that cut development and delivery timelines by over 60%.' }
     ],
-    image: '/dark_villain_frames_24fps_high_quality/frame_0001.jpg'
+    image: 'https://res.cloudinary.com/shamcloud/image/upload/v1786224577/samim_portfolio/ckia9nv9uxrksaraeqh0.jpg'
   },
   {
     number: '04.',
@@ -58,7 +58,7 @@ const defaultServices = [
       { bold: 'Dataset Balancing:', text: 'SMOTE preprocessing on real-world opinion datasets (84.4% classification accuracy).' },
       { bold: 'Inference Microservices:', text: 'Lightweight, scalable FastAPI endpoints ready for immediate production consumption.' }
     ],
-    image: '/campus_photo.png'
+    image: 'https://res.cloudinary.com/shamcloud/image/upload/v1786223924/samim_portfolio/fdcuvj4rxixdaztwz7xk.jpg'
   },
   {
     number: '05.',
@@ -71,12 +71,12 @@ const defaultServices = [
       { bold: 'Synthetic Media Workflows:', text: 'Leveraging HeyGen AI avatars and Gamma automated slide generation for high-engagement video production.' },
       { bold: 'Code Walkthroughs:', text: 'Crystal-clear hands-on repositories, architectural blueprints, and interactive project-based assignments.' }
     ],
-    image: '/dark_villain_frames_24fps_high_quality/frame_0001.jpg'
+    image: 'https://res.cloudinary.com/shamcloud/image/upload/v1786224445/samim_portfolio/j3xv4flnnw5xjb8sjimx.jpg'
   }
 ];
 
 export default function Services() {
-  const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
+  const [activeTabIndex, setActiveTabIndex] = useState(0);
 
   // TanStack Query for dynamic services
   const { data: serverServices } = useQuery({
@@ -92,23 +92,21 @@ export default function Services() {
       }
       return null;
     },
+    initialData: defaultServices,
   });
 
   const displayedServices = serverServices && serverServices.length > 0 ? serverServices : defaultServices;
+  const activeService = displayedServices[activeTabIndex] || displayedServices[0];
 
-  const toggleAccordion = (index: number) => {
-    setExpandedIndex(expandedIndex === index ? null : index);
-  };
-
-  const scrollToContact = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
-    const el = document.getElementById('contact');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  };
+  const tagsArray = Array.isArray(activeService.tags)
+    ? activeService.tags
+    : (typeof activeService.tags === 'string'
+      ? activeService.tags.split(',').map((t: string) => t.trim()).filter(Boolean)
+      : []);
 
   return (
     <section className="ref-services-section" id="services">
-      {/* Section Top Header (Matches Reference Layout) */}
+      {/* Section Top Header */}
       <div className="ref-services-header">
         <div className="ref-header-left">
           <span className="ref-eyebrow-dash">— My Specialization</span>
@@ -129,135 +127,138 @@ export default function Services() {
         </div>
       </div>
 
-      {/* Accordion Stack Container */}
-      <div className="ref-accordion-stack">
-        {displayedServices.map((service: any, index: number) => {
-          const isExpanded = expandedIndex === index;
-          const serviceNum = service.number?.includes('.') ? service.number : `0${index + 1}.`;
-          const tagsArray = Array.isArray(service.tags)
-            ? service.tags
-            : (typeof service.tags === 'string' ? service.tags.split(',').map((t: string) => t.trim()).filter(Boolean) : []);
+      {/* Framer Inspired Interactive Tabs Card Component */}
+      <div className="framer-tabs-card-container">
+        {/* Left Column: Interactive Vertical Tabs Navigation */}
+        <div className="framer-tabs-nav-column">
+          {displayedServices.map((service: any, index: number) => {
+            const isActive = activeTabIndex === index;
+            const serviceNum = service.number?.includes('.') ? service.number : `0${index + 1}.`;
 
-          return (
+            return (
+              <div
+                key={service.id || index}
+                className={`framer-tab-item ${isActive ? 'framer-tab-active' : ''}`}
+                onClick={() => setActiveTabIndex(index)}
+              >
+                {/* Active Indicator Bar / Background Pill */}
+                {isActive && (
+                  <motion.div
+                    layoutId="framer-tab-active-indicator"
+                    className="framer-tab-active-pill"
+                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                  />
+                )}
+
+                <div className="framer-tab-item-content">
+                  <div className="framer-tab-top-row">
+                    <span className="framer-tab-number">{serviceNum}</span>
+                    {service.category && (
+                      <span className="framer-tab-category">{service.category}</span>
+                    )}
+                  </div>
+                  <h3 className="framer-tab-title">{service.title}</h3>
+                  {isActive && service.overview && (
+                    <motion.p
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.25 }}
+                      className="framer-tab-desc"
+                    >
+                      {service.overview}
+                    </motion.p>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Right Column: Synchronized Dynamic Visual Showcase */}
+        <div className="framer-tabs-visual-column">
+          <AnimatePresence mode="wait">
             <motion.div
-              layout
-              key={service.id || index}
-              className={`ref-service-card ${isExpanded ? 'card-is-expanded' : 'card-is-collapsed'}`}
+              key={activeTabIndex}
+              className="framer-visual-frame"
+              initial={{ opacity: 0, scale: 0.97, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.98, y: -8 }}
               transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
             >
-              {/* Row Header (Clickable Trigger) */}
-              <div
-                className="ref-card-trigger"
-                onClick={() => toggleAccordion(index)}
-              >
-                <div className="ref-card-trigger-left">
-                  <div className="ref-num-wrap">
-                    <span className="ref-service-num">{serviceNum}</span>
-                  </div>
-                  <div className="ref-title-wrap">
-                    {service.category && (
-                      <span className="ref-service-eyebrow-tag">{service.category}</span>
-                    )}
-                    <h3 className="ref-service-name">{service.title}</h3>
-                  </div>
-                </div>
+              {/* Media Image Viewport */}
+              <div className="framer-visual-media-wrap">
+                <img
+                  src={getAssetUrl(activeService.imageUrl || activeService.image)}
+                  alt={activeService.title}
+                  className="framer-visual-img"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = '/dark_villain_frames_24fps_high_quality/frame_0001.jpg';
+                  }}
+                />
+                <div className="framer-visual-overlay-gradient"></div>
 
-                <div className="ref-card-trigger-right">
-                  {tagsArray.length > 0 && (
-                    <div className="ref-collapsed-tech-pills">
-                      {tagsArray.slice(0, 2).map((t: string, ti: number) => (
-                        <span className="ref-collapsed-pill" key={ti}>{t}</span>
-                      ))}
-                    </div>
-                  )}
-                  <div className={`ref-trigger-circle-btn ${isExpanded ? 'circle-active' : ''}`}>
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5">
-                      <line x1="7" y1="17" x2="17" y2="7"></line>
-                      <polyline points="7 7 17 7 17 17"></polyline>
-                    </svg>
-                  </div>
+                {/* Floating Architectural Badge */}
+                <div className="framer-visual-badge">
+                  <span className="framer-badge-pulse"></span>
+                  <span>PRODUCTION SPECIFICATION ✦</span>
                 </div>
               </div>
 
-              {/* Expanded Card Content (Detailed View with Chips, Text & Visual Showcase) */}
-              <AnimatePresence>
-                {isExpanded && (
-                  <motion.div
-                    className="ref-card-expanded-body"
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                  >
-                    {/* Skill / Technology Chips */}
-                    {tagsArray.length > 0 && (
-                      <div className="ref-chips-row">
-                        {tagsArray.map((tag: string, i: number) => (
-                          <span className="ref-skill-chip" key={i}>
-                            {tag}
+              {/* Visual Card Bottom Info & Chips */}
+              <div className="framer-visual-details">
+                <div className="framer-visual-heading-row">
+                  <div>
+                    <span className="framer-visual-eyebrow">{activeService.category}</span>
+                    <h4 className="framer-visual-title">{activeService.title}</h4>
+                  </div>
+                  <Link href="/#contact" className="framer-hire-btn">
+                    <span>Deploy Solution</span>
+                    <span className="sparkle">✦</span>
+                  </Link>
+                </div>
+
+                {/* Capability Points */}
+                {activeService.points && Array.isArray(activeService.points) && activeService.points.length > 0 && (
+                  <div className="framer-visual-points-list">
+                    {activeService.points.map((p: any, i: number) => {
+                      const boldPart = typeof p === 'object' && p?.bold ? p.bold : '';
+                      const textPart = typeof p === 'object' ? (p?.text || '') : p;
+                      return (
+                        <div className="framer-point-item" key={i}>
+                          <span className="framer-point-icon">✦</span>
+                          <span>
+                            {boldPart && <strong>{boldPart} </strong>}
+                            {textPart}
                           </span>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Overview Paragraph */}
-                    {service.overview && (
-                      <p className="ref-expanded-overview">
-                        {service.overview}
-                      </p>
-                    )}
-
-                    {/* Key Capabilities List */}
-                    {service.points && Array.isArray(service.points) && service.points.length > 0 && (
-                      <div className="ref-expanded-capabilities">
-                        {service.points.map((p: any, i: number) => {
-                          const boldPart = typeof p === 'object' && p?.bold ? p.bold : '';
-                          const textPart = typeof p === 'object' ? (p?.text || '') : p;
-                          return (
-                            <div className="ref-capability-bullet" key={i}>
-                              <span className="bullet-sparkle">✦</span>
-                              <span>
-                                {boldPart && <strong>{boldPart} </strong>}
-                                {textPart}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* Visual Showcase Card */}
-                    <div className="ref-visual-showcase-frame">
-                      <div className="ref-showcase-blueprint-overlay">
-                        <div className="blueprint-badge">
-                          <span className="blueprint-dot"></span>
-                          <span>PRODUCTION ARCHITECTURE SPECIFICATION</span>
                         </div>
-                      </div>
-                      <img
-                        src={getAssetUrl(service.imageUrl || service.image)}
-                        alt={service.title}
-                        className="ref-showcase-img"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = '/dark_villain_frames_24fps_high_quality/frame_0001.jpg';
-                        }}
-                      />
-                    </div>
-                  </motion.div>
+                      );
+                    })}
+                  </div>
                 )}
-              </AnimatePresence>
+
+                {/* Technology Capability Tags */}
+                {tagsArray.length > 0 && (
+                  <div className="framer-visual-tags-row">
+                    {tagsArray.map((tag: string, i: number) => (
+                      <span className="framer-tech-tag" key={i}>
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
             </motion.div>
-          );
-        })}
+          </AnimatePresence>
+        </div>
       </div>
 
-      {/* Bottom Action Pill Button (Matches Reference) */}
+      {/* Bottom Action Pill Button */}
       <div className="ref-services-bottom-row">
         <Link
           href="/services"
           className="ref-view-all-pill-btn"
         >
-          <span>View All Services</span>
+          <span>View Full Services Catalog</span>
           <div className="ref-pill-arrow-circle">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5">
               <line x1="5" y1="12" x2="19" y2="12"></line>

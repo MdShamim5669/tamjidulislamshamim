@@ -180,7 +180,7 @@ export default function Hero() {
               rel={cvData?.hasCv ? 'noopener noreferrer' : undefined}
               className="btn-secondary hero-cv-btn"
               onClick={handleCvDownload}
-              download={cvData?.cvOriginalName || 'Md_Samim_Resume.pdf'}
+              download={cvData?.cvOriginalName}
               title={cvData?.hasCv ? `Download ${cvData.cvOriginalName}` : 'Contact Samim'}
             >
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" className="btn-icon">
