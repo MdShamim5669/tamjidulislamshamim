@@ -1,7 +1,12 @@
 import axios from 'axios';
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'https://animated-portfolio-server-1.onrender.com/api';
+const getNormalizedApiUrl = (): string => {
+  const rawUrl = process.env.NEXT_PUBLIC_API_URL || 'https://animated-portfolio-server-1.onrender.com/api';
+  const trimmed = rawUrl.trim().replace(/\/+$/, '');
+  return trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`;
+};
+
+export const API_BASE_URL = getNormalizedApiUrl();
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
@@ -14,7 +19,7 @@ export const api = axios.create({
 // Automatic Auth & Dynamic BaseURL Interceptor
 api.interceptors.request.use(
   (config) => {
-    config.baseURL = process.env.NEXT_PUBLIC_API_URL || 'https://animated-portfolio-server-1.onrender.com/api';
+    config.baseURL = API_BASE_URL;
 
     if (typeof window !== 'undefined') {
       const token = localStorage.getItem('admin_token');
@@ -161,7 +166,7 @@ export const getAssetUrl = (
 
   if (trimmed.startsWith('/uploads')) {
     // If identifier matched, it was already handled above. Otherwise fallback to backend host
-    const backendOrigin = (process.env.NEXT_PUBLIC_API_URL || 'https://animated-portfolio-server-1.onrender.com/api').replace(/\/api\/?$/, '');
+    const backendOrigin = API_BASE_URL.replace(/\/api\/?$/, '');
     return `${backendOrigin}${trimmed}`;
   }
 
