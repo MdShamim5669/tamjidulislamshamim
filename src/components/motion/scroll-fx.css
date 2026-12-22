@@ -1,0 +1,141 @@
+/* ==========================================================================
+   SCROLL FX: additive motion layer
+   Only `translate`, `scale`, `rotate` and `opacity` are animated. They combine
+   with the site's own `transform` rules (hover, Framer Motion), so nothing in
+   globals.css is overridden. Remove <ScrollFx /> from layout.tsx to turn it off.
+   ========================================================================== */
+
+.fx-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 2px;
+  z-index: 1001;
+  pointer-events: none;
+  background: linear-gradient(90deg, #6e1724, #e63946 55%, #e2c2a4);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-progress {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---------- 1. Reveal on enter ----------
+     The animation sits paused on its first frame until ScrollFx adds data-fx-on. */
+  [data-fx] {
+    animation: fx-rise 0.95s cubic-bezier(0.16, 1, 0.3, 1) var(--fx-delay, 0ms) both paused;
+  }
+  [data-fx='left'] { animation-name: fx-left; }
+  [data-fx='right'] { animation-name: fx-right; }
+  [data-fx='pop'] { animation-name: fx-pop; }
+  [data-fx='fade'] { animation-name: fx-fade; }
+  [data-fx='flip'] { animation-name: fx-flip; animation-duration: 1.1s; }
+  [data-fx='slide'] { animation-name: fx-slide; animation-duration: 1.1s; }
+
+  .skills-meters-grid,
+  .ref-accordion-stack {
+    perspective: 1200px;
+  }
+
+  /* No 3D tilt on cards with backdrop-filter: mixing the two can stall the GPU */
+
+  /* Skill rings draw themselves */
+  [data-fx] .gauge-active-ring {
+    animation: fx-draw 1.5s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--fx-delay, 0ms) + 120ms) both paused;
+  }
+
+  /* Cover images settle back as their card arrives */
+  [data-fx] :is(.ref-clean-thumb-img, .horizontal-course-card img, .project-card-thumb, .course-media-img, .ref-portrait-photo),
+  .horizontal-course-card[data-fx] img {
+    animation: fx-settle 1.6s cubic-bezier(0.16, 1, 0.3, 1) var(--fx-delay, 0ms) both paused;
+  }
+
+  /* Process steps: the connector grows down to the next step */
+  [data-fx] .point-connector-line {
+    transform-origin: 50% 0;
+    animation: fx-grow 0.9s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--fx-delay, 0ms) + 250ms) both paused;
+  }
+
+  [data-fx][data-fx-on],
+  [data-fx][data-fx-on] :is(.gauge-active-ring, .point-connector-line, .ref-clean-thumb-img, .project-card-thumb, .course-media-img, .ref-portrait-photo),
+  .horizontal-course-card[data-fx][data-fx-on] img {
+    animation-play-state: running;
+  }
+
+  /* ---------- 2. Scroll-linked motion (runs off the main thread) ---------- */
+  @supports (animation-timeline: scroll()) {
+    .fx-progress {
+      animation: fx-progress linear both;
+      animation-timeline: scroll(root);
+    }
+
+    /* Hero opens up as you leave it */
+    .hero-section .text-part.left,
+    .hero-section .text-part.right,
+    .hero-section .hero-title-container,
+    .hero-section .hero-col-left,
+    .hero-section .hero-col-right,
+    .hero-section .scroll-indicator {
+      animation: fx-hero-left linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 85vh;
+    }
+    .hero-section .text-part.right { animation-name: fx-hero-right; }
+    .hero-section .hero-title-container { animation-name: fx-hero-title; }
+    .hero-section .hero-col-left { animation-name: fx-hero-col-left; }
+    .hero-section .hero-col-right { animation-name: fx-hero-col-right; }
+    .hero-section .scroll-indicator {
+      animation-name: fx-hero-hint;
+      animation-range: 0 22vh;
+    }
+
+    /* Below this width the hero columns stack, and moving them apart would overlap */
+    @media (max-width: 1024px) {
+      .hero-section .hero-col-left,
+      .hero-section .hero-col-right {
+        animation: none;
+      }
+    }
+
+    /* Tech marquee drifts against the scroll */
+    .skills-marquee-container {
+      animation: fx-drift linear both;
+      animation-timeline: view();
+    }
+
+    /* Section headers trail behind and fade as they leave */
+    .skills-section > .section-header,
+    .ref-edu-header-center,
+    .ref-exp-header-center,
+    .ref-services-header {
+      animation: fx-header-exit linear both;
+      animation-timeline: view();
+      animation-range: exit-crossing 0% exit-crossing 100%;
+    }
+  }
+}
+
+@keyframes fx-rise { from { opacity: 0; translate: 0 44px; scale: 0.975; } }
+@keyframes fx-left { from { opacity: 0; translate: -56px 0; } }
+@keyframes fx-right { from { opacity: 0; translate: 56px 0; } }
+@keyframes fx-pop { from { opacity: 0; scale: 0.82; } }
+@keyframes fx-fade { from { opacity: 0; } }
+@keyframes fx-flip { from { opacity: 0; translate: 0 56px; rotate: x -16deg; } }
+@keyframes fx-slide { from { opacity: 0; translate: 110px 0; scale: 0.92; } }
+@keyframes fx-draw { from { stroke-dashoffset: 264; } }
+@keyframes fx-settle { from { scale: 1.22; } }
+@keyframes fx-grow { from { scale: 1 0; } }
+
+@keyframes fx-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes fx-hero-left { to { translate: -12vw 0; } }
+@keyframes fx-hero-right { to { translate: 12vw 0; } }
+@keyframes fx-hero-title { 35% { opacity: 1; } to { opacity: 0; translate: 0 12vh; } }
+/* No opacity here: it would switch off the glass blur on the buttons and bio card */
+@keyframes fx-hero-col-left { to { translate: 0 9vh; } }
+@keyframes fx-hero-col-right { to { translate: 0 5vh; } }
+@keyframes fx-hero-hint { to { opacity: 0; translate: 0 24px; } }
+@keyframes fx-drift { from { translate: 48px 0; } to { translate: -48px 0; } }
+@keyframes fx-header-exit { to { opacity: 0; translate: 0 48px; } }

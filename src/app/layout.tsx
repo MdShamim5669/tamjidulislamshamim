@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import Providers from '../components/Providers';
+import ScrollFx from '../components/motion/ScrollFx';
 
 export const metadata: Metadata = {
   title: 'Md. Samim — AI & Backend Engineering Specialist',
@@ -28,6 +29,7 @@ export default function RootLayout({
         />
       </head>
       <body>
+        <ScrollFx />
         <Providers>
           {children}
         </Providers>
