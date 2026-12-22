@@ -82,15 +82,9 @@ export default function Services() {
   const { data: serverServices } = useQuery({
     queryKey: ['services'],
     queryFn: async () => {
-      try {
-        const res = await api.get('/services');
-        if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
-          return res.data.data;
-        }
-      } catch (e) {
-        // Fallback
-      }
-      return null;
+      // Same shape as the /services page, which shares this cache key
+      const res = await api.get('/services');
+      return Array.isArray(res.data?.data) ? res.data.data : [];
     },
   });
 

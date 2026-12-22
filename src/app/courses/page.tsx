@@ -5,24 +5,18 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import api, { getAssetUrl } from '../../lib/api';
+import LoadErrorNotice, { LoadingNotice } from '../../components/LoadErrorNotice';
 
 export default function CoursesPage() {
   // Fetch dynamic courses directly from PostgreSQL backend
-  const { data: courses = [], isLoading } = useQuery({
+  const { data: courses = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['courses'],
     queryFn: async () => {
-      try {
-        const res = await api.get('/courses');
-        if (res.data?.data && Array.isArray(res.data.data)) {
-          return res.data.data;
-        }
-        return [];
-      } catch (err) {
-        console.error('Failed to fetch courses from backend:', err);
-        return [];
-      }
+      // Let failures throw: returning [] here would cache an outage as "no courses"
+      const res = await api.get('/courses');
+      return Array.isArray(res.data?.data) ? res.data.data : [];
     },
-    retry: 3,
+    retry: 1, // the API client already retries cold starts itself
     retryDelay: 2000,
   });
 
@@ -64,7 +58,11 @@ export default function CoursesPage() {
 
         {/* Split Courses Catalog List (Left: Info | Right: Picture Div) */}
         <section className="course-catalog-list-wrap">
-          {courses.length === 0 ? (
+          {isLoading ? (
+            <LoadingNotice label="courses" />
+          ) : isError ? (
+            <LoadErrorNotice label="courses" onRetry={() => refetch()} />
+          ) : courses.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '80px 20px', color: 'rgba(245, 238, 234, 0.7)' }}>
               <p style={{ fontSize: '1.2rem', marginBottom: '10px' }}>No courses or masterclasses published yet.</p>
               <p style={{ fontSize: '0.9rem', color: 'rgba(245, 238, 234, 0.4)' }}>You can create and publish courses anytime via the Admin Dashboard.</p>

@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import api, { getAssetUrl } from '../lib/api';
 import LiquidShimmerText from './animations/LiquidShimmerText';
 import { ArrowRight, ExternalLink, BookOpen } from 'lucide-react';
+import LoadErrorNotice from './LoadErrorNotice';
 
 export default function Courses() {
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -15,21 +16,14 @@ export default function Courses() {
   const [activeCourseIndex, setActiveCourseIndex] = useState(0);
 
   // TanStack Query: Only fetch live real courses from backend
-  const { data: courses = [], isLoading } = useQuery({
+  const { data: courses = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['courses'],
     queryFn: async () => {
-      try {
-        const res = await api.get('/courses');
-        if (res.data?.data && Array.isArray(res.data.data)) {
-          return res.data.data;
-        }
-        return [];
-      } catch (err) {
-        console.error('Failed to fetch courses from backend:', err);
-        return [];
-      }
+      // Let failures throw: returning [] here would cache an outage as "no courses"
+      const res = await api.get('/courses');
+      return Array.isArray(res.data?.data) ? res.data.data : [];
     },
-    retry: 3,
+    retry: 1, // the API client already retries cold starts itself
     retryDelay: 2000,
   });
 
@@ -72,8 +66,8 @@ export default function Courses() {
     }
   });
 
-  // If no courses in database and not loading, do not render section in UI
-  if (!isLoading && courses.length === 0) {
+  // Hide the section only when the backend really has no courses, not when it failed to answer
+  if (!isLoading && !isError && courses.length === 0) {
     return null;
   }
 
@@ -237,6 +231,8 @@ export default function Courses() {
                 />
               ))}
             </div>
+          ) : isError ? (
+            <LoadErrorNotice label="courses" onRetry={() => refetch()} />
           ) : (
             <motion.div
               ref={trackRef}

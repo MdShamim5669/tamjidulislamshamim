@@ -6,27 +6,21 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import api, { getAssetUrl, getProjectFallbackCover } from '../../lib/api';
 import ProjectDetailsModal from '../../components/ProjectDetailsModal';
+import LoadErrorNotice, { LoadingNotice } from '../../components/LoadErrorNotice';
 
 export default function ProjectsPage() {
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [selectedProject, setSelectedProject] = useState<any | null>(null);
 
   // TanStack Query for dynamic projects directly from PostgreSQL backend
-  const { data: projects = [], isLoading } = useQuery({
+  const { data: projects = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['projects'],
     queryFn: async () => {
-      try {
-        const res = await api.get('/projects');
-        if (res.data?.data && Array.isArray(res.data.data)) {
-          return res.data.data;
-        }
-        return [];
-      } catch (err) {
-        console.error('Failed to fetch projects from backend:', err);
-        return [];
-      }
+      // Let failures throw: returning [] here would cache an outage as "no projects"
+      const res = await api.get('/projects');
+      return Array.isArray(res.data?.data) ? res.data.data : [];
     },
-    retry: 3,
+    retry: 1, // the API client already retries cold starts itself
     retryDelay: 2000,
   });
 
@@ -100,6 +94,9 @@ export default function ProjectsPage() {
             })}
           </div>
         </section>
+
+        {isLoading && <LoadingNotice label="projects" />}
+        {isError && <LoadErrorNotice label="projects" onRetry={() => refetch()} />}
 
         {/* 3 Projects Per Row Grid */}
         <section className="projects-grid-3col">

@@ -139,6 +139,12 @@ export const SmoothInput = ({
   };
 
   const updateCaretFromInput = (target: HTMLInputElement) => {
+    // Browser autofill can change a field that is not focused; it must not show a caret
+    if (document.activeElement !== target) {
+      caretOpacity.set(0);
+      return;
+    }
+
     const selectionStart = target.selectionStart ?? 0;
     const selectionEnd = target.selectionEnd ?? 0;
     const hasSelection = selectionStart !== selectionEnd;

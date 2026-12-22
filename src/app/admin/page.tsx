@@ -1747,7 +1747,7 @@ export default function AdminDashboard() {
                       type="text"
                       className="admin-form-input"
                       value={Array.isArray(editingItem.data.tags) ? editingItem.data.tags.join(', ') : (editingItem.data.tags || '')}
-                      onChange={(e) => setEditingItem({ ...editingItem, data: { ...editingItem.data, tags: e.target.value.split(',').map((s: string) => s.trim()).filter(Boolean) } })}
+                      onChange={(e) => setEditingItem({ ...editingItem, data: { ...editingItem.data, tags: e.target.value } })}
                     />
                   </div>
                 </>
@@ -1968,7 +1968,7 @@ export default function AdminDashboard() {
                       rows={4}
                       className="admin-form-input admin-form-textarea"
                       value={Array.isArray(editingItem.data.bullets) ? editingItem.data.bullets.join('\n') : (editingItem.data.bullets || '')}
-                      onChange={(e) => setEditingItem({ ...editingItem, data: { ...editingItem.data, bullets: e.target.value.split('\n').map((s: string) => s.trim()).filter(Boolean) } })}
+                      onChange={(e) => setEditingItem({ ...editingItem, data: { ...editingItem.data, bullets: e.target.value } })}
                     />
                   </div>
                 </>
@@ -2225,7 +2225,7 @@ export default function AdminDashboard() {
                       type="text"
                       className="admin-form-input"
                       value={Array.isArray(editingItem.data.techStack) ? editingItem.data.techStack.join(', ') : (editingItem.data.techStack || '')}
-                      onChange={(e) => setEditingItem({ ...editingItem, data: { ...editingItem.data, techStack: e.target.value.split(',').map((s: string) => s.trim()).filter(Boolean) } })}
+                      onChange={(e) => setEditingItem({ ...editingItem, data: { ...editingItem.data, techStack: e.target.value } })}
                     />
                   </div>
                 </>

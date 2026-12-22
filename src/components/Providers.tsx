@@ -8,15 +8,9 @@ import { warmUpBackend } from '../lib/api';
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
-    // Silently pre-warm the Render backend on page load so it never goes cold
+    // Wake the Render backend once per visit. Do not repeat this on a timer:
+    // it would stop the free service from sleeping and use up its monthly hours.
     warmUpBackend();
-
-    // Keep backend alive every 9 minutes while visitor is on the site
-    const keepAliveTimer = setInterval(() => {
-      warmUpBackend();
-    }, 9 * 60 * 1000);
-
-    return () => clearInterval(keepAliveTimer);
   }, []);
 
   const [queryClient] = useState(

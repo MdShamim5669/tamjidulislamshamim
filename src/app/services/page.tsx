@@ -93,19 +93,16 @@ export default function ServicesPage() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   // Fetch dynamic services from backend
-  const { data: services = defaultAllServices } = useQuery({
+  const { data: serverServices } = useQuery({
     queryKey: ['services'],
     queryFn: async () => {
-      try {
-        const res = await api.get('/services');
-        if (res.data?.data && res.data.data.length > 0) return res.data.data;
-      } catch (e) {
-        // Fallback to default
-      }
-      return defaultAllServices;
+      const res = await api.get('/services');
+      return Array.isArray(res.data?.data) ? res.data.data : [];
     },
-    initialData: defaultAllServices,
   });
+
+  // Built-in services show until the backend answers, or if it has none
+  const services = serverServices && serverServices.length > 0 ? serverServices : defaultAllServices;
 
   return (
     <div className="services-page-container">
@@ -218,7 +215,7 @@ export default function ServicesPage() {
 
                     {/* Deliverables & Action Row */}
                     <div className="service-footer-action-row">
-                      {service.deliverables && (
+                      {Array.isArray(service.deliverables) && service.deliverables.length > 0 && (
                         <div className="deliverables-stack">
                           <span className="deliverables-label">KEY DELIVERABLES:</span>
                           <div className="deliverables-chips">

@@ -9,11 +9,13 @@ import ProjectDetailsModal from './ProjectDetailsModal';
 import TrackingGlowText from './animations/TrackingGlowText';
 import { ArrowRight, Eye, Send, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
+import LoadErrorNotice from './LoadErrorNotice';
 import { SmoothInput } from './ui/skiper-ui/skiper106';
 
 export default function Projects() {
   const [selectedProject, setSelectedProject] = useState<any | null>(null);
   const [directMessage, setDirectMessage] = useState('');
+  const [directEmail, setDirectEmail] = useState('');
   const [isSending, setIsSending] = useState(false);
   const sectionRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -26,13 +28,18 @@ export default function Projects() {
       toast.info('Please enter your project message first');
       return;
     }
+    const email = directEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast.info('Please enter a valid email so Samim can reply to you');
+      return;
+    }
 
     try {
       setIsSending(true);
       const currentProjectTitle = projects[activeCardIndex]?.title || 'Featured Projects';
       await api.post('/contact', {
         name: 'Direct Project Visitor',
-        email: 'direct-project@portfolio.com',
+        email,
         subject: `Direct Inquiry for ${currentProjectTitle}`,
         message: directMessage.trim(),
       });
@@ -40,32 +47,26 @@ export default function Projects() {
         description: `Your inquiry regarding "${currentProjectTitle}" was sent.`,
       });
       setDirectMessage('');
+      setDirectEmail('');
     } catch (err) {
-      toast.success('Direct Message Transmitted! ✦', {
-        description: 'Thank you! Your inquiry was received.',
+      // Keep the typed text so the visitor can try again
+      toast.error('Message not sent', {
+        description: 'Something went wrong. Please try again, or use the contact section below.',
       });
-      setDirectMessage('');
     } finally {
       setIsSending(false);
     }
   };
 
   // TanStack Query: Only fetch live real data from backend
-  const { data: projects = [], isLoading } = useQuery({
+  const { data: projects = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['projects'],
     queryFn: async () => {
-      try {
-        const res = await api.get('/projects');
-        if (res.data?.data && Array.isArray(res.data.data)) {
-          return res.data.data;
-        }
-        return [];
-      } catch (err) {
-        console.error('Failed to fetch projects from backend:', err);
-        return [];
-      }
+      // Let failures throw: returning [] here would cache an outage as "no projects"
+      const res = await api.get('/projects');
+      return Array.isArray(res.data?.data) ? res.data.data : [];
     },
-    retry: 3,
+    retry: 1, // the API client already retries cold starts itself
     retryDelay: 2000,
   });
 
@@ -108,8 +109,8 @@ export default function Projects() {
     }
   });
 
-  // If no projects in database and not loading, do not render section in UI
-  if (!isLoading && projects.length === 0) {
+  // Hide the section only when the backend really has no projects, not when it failed to answer
+  if (!isLoading && !isError && projects.length === 0) {
     return null;
   }
 
@@ -235,6 +236,8 @@ export default function Projects() {
                   />
                 ))}
               </div>
+            ) : isError ? (
+              <LoadErrorNotice label="projects" onRetry={() => refetch()} />
             ) : (
               <motion.div
                 ref={trackRef}
@@ -394,18 +397,19 @@ export default function Projects() {
           <form
             onSubmit={handleSendDirectMessage}
             style={{
-              maxWidth: '680px',
+              maxWidth: '820px',
               width: '92%',
               margin: '6px auto 0 auto',
               padding: '6px 8px 6px 18px',
-              borderRadius: '999px',
+              borderRadius: '28px',
               background: 'linear-gradient(135deg, rgba(22, 10, 16, 0.94) 0%, rgba(12, 5, 9, 0.96) 100%)',
               border: '1px solid rgba(230, 57, 70, 0.28)',
               boxShadow: '0 20px 48px rgba(0, 0, 0, 0.75), 0 0 25px rgba(230, 57, 70, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.12)',
               backdropFilter: 'blur(24px)',
               display: 'flex',
+              flexWrap: 'wrap',
               alignItems: 'center',
-              gap: '12px',
+              gap: '8px 12px',
               boxSizing: 'border-box',
               position: 'relative',
               zIndex: 10,
@@ -438,8 +442,27 @@ export default function Projects() {
             </div>
 
             {/* Middle Smooth Caret Input */}
-            <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ flex: '1 1 170px', minWidth: 0 }}>
+              {/* type="text" because browsers hide the caret position on type="email" */}
               <SmoothInput
+                placeholder="Your email"
+                aria-label="Your email"
+                inputMode="email"
+                autoComplete="email"
+                value={directEmail}
+                onChange={(e) => setDirectEmail(e.target.value)}
+                caretColor="#e63946"
+                style={{
+                  fontSize: '0.86rem',
+                  color: '#ffffff',
+                  padding: '4px 0',
+                  background: 'transparent',
+                }}
+              />
+            </div>
+            <div style={{ flex: '2 1 200px', minWidth: 0 }}>
+              <SmoothInput
+                aria-label="Your project message"
                 placeholder="Send a direct project message..."
                 value={directMessage}
                 onChange={(e) => setDirectMessage(e.target.value)}
