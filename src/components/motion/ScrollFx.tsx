@@ -3,6 +3,8 @@
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import Lenis from 'lenis';
+import TextFx from './TextFx';
+import { curtainDelay, markNavigation } from './curtain';
 import './scroll-fx.css';
 
 /**
@@ -29,7 +31,6 @@ const REVEALS: Array<[selector: string, effect: string]> = [
   ['.ref-exp-deliverable-item', 'left'],
   // Home: services
   ['.ref-eyebrow-dash', 'left'],
-  ['.ref-services-subtitle', 'right'],
   ['.ref-service-card', 'flip'],
   ['.ref-services-bottom-row', 'pop'],
   // Home: footer
@@ -37,7 +38,6 @@ const REVEALS: Array<[selector: string, effect: string]> = [
   ['.ref-info-item', 'left'],
   ['.ref-footer-bottom', 'fade'],
   // Projects, services and courses pages
-  ['.services-hero-desc', 'rise'],
   ['.category-pill', 'pop'],
   ['.project-archive-card', 'rise'],
   ['.service-catalog-card', 'rise'],
@@ -58,6 +58,13 @@ export default function ScrollFx() {
   const pathname = usePathname();
   const progressRef = useRef<HTMLDivElement>(null);
   const isAdmin = pathname?.startsWith('/admin') ?? false;
+
+  // Entrances wait for the page curtain after a route change
+  const firstPath = useRef(pathname);
+  useEffect(() => {
+    if (firstPath.current !== pathname) markNavigation();
+    firstPath.current = pathname;
+  }, [pathname]);
 
   // Inertial wheel scrolling. Touch scrolling stays native.
   useEffect(() => {
@@ -112,7 +119,7 @@ export default function ScrollFx() {
           const el = entry.target as HTMLElement;
           const order = perParent.get(el.parentElement) ?? 0;
           perParent.set(el.parentElement, order + 1);
-          const delay = Math.min(order, MAX_STAGGER) * STAGGER_MS;
+          const delay = curtainDelay() + Math.min(order, MAX_STAGGER) * STAGGER_MS;
 
           observer.unobserve(el);
           el.style.setProperty('--fx-delay', `${delay}ms`);
@@ -170,5 +177,10 @@ export default function ScrollFx() {
   }, [isAdmin]);
 
   if (isAdmin) return null;
-  return <div ref={progressRef} className="fx-progress" aria-hidden="true" />;
+  return (
+    <>
+      <div ref={progressRef} className="fx-progress" aria-hidden="true" />
+      <TextFx />
+    </>
+  );
 }

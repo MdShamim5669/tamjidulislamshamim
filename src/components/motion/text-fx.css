@@ -1,0 +1,70 @@
+/* ==========================================================================
+   TEXT FX: additive text animations, driven by TextFx.tsx
+   ========================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Words rise out of a mask, one after another */
+  .fx-word {
+    display: inline-block;
+    overflow: clip;
+    /* Room for descenders and glyph overhang without moving the line */
+    padding: 0.12em 0.06em 0.2em;
+    margin: -0.12em -0.06em -0.2em;
+    vertical-align: baseline;
+  }
+  .fx-word > span {
+    display: inline-block;
+    transform-origin: 0 100%;
+    animation: fx-word 0.9s cubic-bezier(0.16, 1, 0.3, 1)
+      calc(var(--fx-text-delay, 0ms) + var(--fx-i, 0) * 60ms) both paused;
+  }
+  [data-fx-text-on] .fx-word > span {
+    animation-play-state: running;
+  }
+
+  /* Small labels are uncovered from the left; paragraphs fade up */
+  [data-fx-text='wipe'] {
+    animation: fx-wipe 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--fx-text-delay, 0ms) both paused;
+  }
+  [data-fx-text='soft'] {
+    animation: fx-soft 0.95s cubic-bezier(0.16, 1, 0.3, 1) var(--fx-text-delay, 0ms) both paused;
+  }
+  [data-fx-text][data-fx-text-on] {
+    animation-play-state: running;
+  }
+
+  /* First load of a subpage: plain CSS, so the heading never flashes */
+  .services-hero-eyebrow:not([data-fx-seen]) {
+    animation: fx-wipe 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+  }
+  .services-hero-title:not([data-fx-seen]) {
+    animation: fx-soft 1s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+  }
+  .services-hero-desc:not([data-fx-seen]) {
+    animation: fx-soft 1s cubic-bezier(0.16, 1, 0.3, 1) 0.35s both;
+  }
+
+  /* Paragraph words light up as you scroll (CSS Custom Highlight API) */
+  ::highlight(fx-unread) {
+    color: rgba(148, 163, 184, 0.26);
+  }
+  ::highlight(fx-reading) {
+    color: rgba(245, 238, 234, 0.95);
+  }
+
+  /* Magnetic buttons: their own transition carries them back */
+  [data-fx-magnet] {
+    translate: var(--fx-mx, 0) var(--fx-my, 0);
+  }
+}
+
+@keyframes fx-word {
+  from { translate: 0 118%; rotate: 5deg; }
+}
+@keyframes fx-wipe {
+  from { clip-path: inset(-10% 100% -10% 0); }
+  to { clip-path: inset(-10% -5% -10% 0); }
+}
+@keyframes fx-soft {
+  from { opacity: 0; translate: 0 26px; }
+}
